@@ -1,0 +1,46 @@
+
+# Python environments
+.venv/
+venv/
+env/
+
+# Python cache and compiled files
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Testing and coverage
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Jupyter
+.ipynb_checkpoints/
+
+# Logs and temporary files
+*.log
+*.tmp
+*.bak
+
+# Model checkpoints and generated artifacts
+checkpoints/
+artifacts/
+outputs/
+models/*.keras
+models/*.h5
+models/*.weights.h5
+
+# Local environment variables and secrets
+.env
+.env.*
+!.env.example
+
+# IDE and operating system files
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# FER-2013 dataset files (keep dataset out of Git)
+data/raw/fer2013.tar.gz
+data/raw/fer2013/fer2013.csv

@@ -1,0 +1,40 @@
+
+project:
+  name: fer2013-tf-customization-final
+  seed: 42
+
+data:
+  csv_path: data/raw/fer2013/fer2013.csv
+  image_height: 48
+  image_width: 48
+  channels: 1
+  num_classes: 7
+  validation_split: 0.10
+  normalize: true
+
+training:
+  batch_size: 64
+  shuffle_buffer: 8192
+  seed: 42
+  deterministic: true
+
+augmentation:
+  enabled: true
+  horizontal_flip: true
+  rotation_factor: 0.05
+  zoom_factor: 0.10
+  contrast_factor: 0.10
+
+pipeline:
+  cache_mode: disk
+  cache_dir: outputs/cache
+  prefetch: true
+
+labels:
+  - angry
+  - disgust
+  - fear
+  - happy
+  - sad
+  - surprise
+  - neutral

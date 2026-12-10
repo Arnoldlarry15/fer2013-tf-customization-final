@@ -1,0 +1,12 @@
+tensorflow==2.15.1
+numpy<2
+pandas
+scikit-learn
+matplotlib
+seaborn
+tqdm
+tensorboard
+pytest
+jupyterlab
+ipykernel
+PyYAML
