@@ -115,7 +115,7 @@ experimentation progress.
 Clone the repository:
 
 ```bash
-git clone <repository-url>
+git clone https://github.com/Arnoldlarry15/fer2013-tf-customization-final.git
 cd fer2013-tf-customization-final
 ```
 
