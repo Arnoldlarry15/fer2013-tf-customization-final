@@ -1,4 +1,3 @@
-
 # Python environments
 .venv/
 venv/
@@ -21,6 +20,9 @@ htmlcov/
 *.log
 *.tmp
 *.bak
+
+# TensorBoard logs and experiment histories
+logs/
 
 # Model checkpoints and generated artifacts
 checkpoints/

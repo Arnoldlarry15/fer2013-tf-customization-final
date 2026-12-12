@@ -1,5 +1,5 @@
-
 from pathlib import Path
+
 import yaml
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
@@ -17,6 +17,6 @@ def load_config(config_path=None):
         config = yaml.safe_load(file)
 
     if not isinstance(config, dict):
-        raise ValueError("Configuration must contain a YAML mapping.")
+        raise TypeError("Configuration must contain a YAML mapping.")
 
     return config

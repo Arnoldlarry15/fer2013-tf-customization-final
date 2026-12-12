@@ -1,9 +1,26 @@
-
 """Custom convolutional and attention layers for the FER-2013 project."""
 
 import math
 
 import tensorflow as tf
+
+from src.models.activations import HardSwish
+
+
+def _resolve_activation(activation):
+    """Resolve built-in activations and custom activation layers."""
+    if isinstance(activation, str) and activation.lower() == "hard_swish":
+        return HardSwish()
+
+    return tf.keras.activations.get(activation)
+
+
+def _serialize_activation(activation):
+    """Serialize built-in activations and custom activation layers."""
+    if isinstance(activation, HardSwish):
+        return "hard_swish"
+
+    return tf.keras.activations.serialize(activation)
 
 
 @tf.keras.utils.register_keras_serializable(package="FER2013")
@@ -15,9 +32,6 @@ class ResidualConv(tf.keras.layers.Layer):
         y = x + alpha * Dropout(BN(Act(Conv(x))))
 
     where alpha = exp(log_alpha) is learnable.
-
-    The number of filters is inferred from the input channel dimension when
-    channels is not explicitly supplied.
     """
 
     def __init__(
@@ -46,10 +60,8 @@ class ResidualConv(tf.keras.layers.Layer):
         self.channels = channels
         self.kernel_size = int(kernel_size)
         self.dropout_rate = float(dropout_rate)
-        self.activation = tf.keras.activations.get(activation)
-        self.activation_config = tf.keras.activations.serialize(
-            self.activation
-        )
+        self.activation = _resolve_activation(activation)
+        self.activation_config = _serialize_activation(self.activation)
         self.alpha_init = float(alpha_init)
 
         self.conv = None
@@ -62,9 +74,7 @@ class ResidualConv(tf.keras.layers.Layer):
         input_channels = input_shape[-1]
 
         if input_channels is None:
-            raise ValueError(
-                "The input channel dimension must be known."
-            )
+            raise ValueError("The input channel dimension must be known.")
 
         input_channels = int(input_channels)
 
@@ -87,10 +97,13 @@ class ResidualConv(tf.keras.layers.Layer):
             name="conv",
         )
 
-        self.activation_layer = tf.keras.layers.Activation(
-            self.activation,
-            name="activation",
-        )
+        if isinstance(self.activation, tf.keras.layers.Layer):
+            self.activation_layer = self.activation
+        else:
+            self.activation_layer = tf.keras.layers.Activation(
+                self.activation,
+                name="activation",
+            )
 
         self.batch_norm = tf.keras.layers.BatchNormalization(
             name="batch_norm",
@@ -104,9 +117,7 @@ class ResidualConv(tf.keras.layers.Layer):
         self.log_alpha = self.add_weight(
             name="log_alpha",
             shape=(),
-            initializer=tf.keras.initializers.Constant(
-                math.log(self.alpha_init)
-            ),
+            initializer=tf.keras.initializers.Constant(math.log(self.alpha_init)),
             trainable=True,
         )
 
@@ -168,10 +179,8 @@ class SqueezeExcite2D(tf.keras.layers.Layer):
 
         self.channels = channels
         self.r = int(r)
-        self.activation = tf.keras.activations.get(activation)
-        self.activation_config = tf.keras.activations.serialize(
-            self.activation
-        )
+        self.activation = _resolve_activation(activation)
+        self.activation_config = _serialize_activation(self.activation)
 
         self.pool = tf.keras.layers.GlobalAveragePooling2D(
             name="global_average_pooling",
@@ -179,15 +188,12 @@ class SqueezeExcite2D(tf.keras.layers.Layer):
         self.reduce_dense = None
         self.activation_layer = None
         self.expand_dense = None
-        self.reshape = None
 
     def build(self, input_shape):
         input_channels = input_shape[-1]
 
         if input_channels is None:
-            raise ValueError(
-                "The input channel dimension must be known."
-            )
+            raise ValueError("The input channel dimension must be known.")
 
         input_channels = int(input_channels)
 
@@ -208,10 +214,13 @@ class SqueezeExcite2D(tf.keras.layers.Layer):
             name="reduce",
         )
 
-        self.activation_layer = tf.keras.layers.Activation(
-            self.activation,
-            name="activation",
-        )
+        if isinstance(self.activation, tf.keras.layers.Layer):
+            self.activation_layer = self.activation
+        else:
+            self.activation_layer = tf.keras.layers.Activation(
+                self.activation,
+                name="activation",
+            )
 
         self.expand_dense = tf.keras.layers.Dense(
             self.channels,

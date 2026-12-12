@@ -31,9 +31,7 @@ def parse_pixel_string(pixel_string):
     )
 
     if pixels.size != 48 * 48:
-        raise ValueError(
-            f"Expected 2304 pixels, received {pixels.size}."
-        )
+        raise ValueError(f"Expected 2304 pixels, received {pixels.size}.")
 
     if not np.all(np.isfinite(pixels)):
         raise ValueError("Pixel data contains non-finite values.")
@@ -57,31 +55,21 @@ def load_fer2013_csv(csv_path, normalize=True):
         csv_path = PROJECT_ROOT / csv_path
 
     if not csv_path.exists():
-        raise FileNotFoundError(
-            f"Dataset not found: {csv_path}"
-        )
+        raise FileNotFoundError(f"Dataset not found: {csv_path}")
 
     dataframe = pd.read_csv(csv_path)
 
     missing = EXPECTED_COLUMNS - set(dataframe.columns)
 
     if missing:
-        raise ValueError(
-            f"Missing CSV columns: {missing}"
-        )
+        raise ValueError(f"Missing CSV columns: {missing}")
 
-    dataframe["Usage"] = (
-        dataframe["Usage"].astype(str).str.strip()
-    )
+    dataframe["Usage"] = dataframe["Usage"].astype(str).str.strip()
 
-    unknown_partitions = (
-        set(dataframe["Usage"].unique()) - VALID_PARTITIONS
-    )
+    unknown_partitions = set(dataframe["Usage"].unique()) - VALID_PARTITIONS
 
     if unknown_partitions:
-        raise ValueError(
-            f"Unexpected dataset partitions: {unknown_partitions}"
-        )
+        raise ValueError(f"Unexpected dataset partitions: {unknown_partitions}")
 
         # Convert labels to numeric values without losing fractional information.
     emotion_values = pd.to_numeric(
@@ -106,21 +94,14 @@ def load_fer2013_csv(csv_path, normalize=True):
     # Convert to integers only after all validation succeeds.
     dataframe["emotion"] = emotion_array.astype(np.int64)
 
-    images = np.stack(
-        [
-            parse_pixel_string(value)
-            for value in dataframe["pixels"]
-        ]
-    )
+    images = np.stack([parse_pixel_string(value) for value in dataframe["pixels"]])
 
     if normalize:
         images = images / 255.0
 
     images = images.astype(np.float32)
 
-    labels = dataframe["emotion"].to_numpy(
-        dtype=np.int64
-    )
+    labels = dataframe["emotion"].to_numpy(dtype=np.int64)
 
     usages = dataframe["Usage"].to_numpy()
 
@@ -161,22 +142,14 @@ def create_augmentation(config):
     layers = []
 
     if augmentation_config.get("horizontal_flip", True):
-        layers.append(
-            tf.keras.layers.RandomFlip("horizontal")
-        )
+        layers.append(tf.keras.layers.RandomFlip("horizontal"))
 
-    rotation = augmentation_config.get(
-        "rotation_factor", 0.05
-    )
+    rotation = augmentation_config.get("rotation_factor", 0.05)
 
     if rotation:
-        layers.append(
-            tf.keras.layers.RandomRotation(rotation)
-        )
+        layers.append(tf.keras.layers.RandomRotation(rotation))
 
-    zoom = augmentation_config.get(
-        "zoom_factor", 0.10
-    )
+    zoom = augmentation_config.get("zoom_factor", 0.10)
 
     if zoom:
         layers.append(
@@ -186,14 +159,10 @@ def create_augmentation(config):
             )
         )
 
-    contrast = augmentation_config.get(
-        "contrast_factor", 0.10
-    )
+    contrast = augmentation_config.get("contrast_factor", 0.10)
 
     if contrast:
-        layers.append(
-            tf.keras.layers.RandomContrast(contrast)
-        )
+        layers.append(tf.keras.layers.RandomContrast(contrast))
 
     if not layers:
         return None
@@ -218,23 +187,17 @@ def make_dataset(
     pipeline_config = config["pipeline"]
     training_config = config["training"]
 
-    dataset = tf.data.Dataset.from_tensor_slices(
-        (images, labels)
-    )
+    dataset = tf.data.Dataset.from_tensor_slices((images, labels))
 
     # Cache before augmentation so randomized transformations
     # can be different across training epochs.
-    cache_mode = pipeline_config.get(
-        "cache_mode", "disk"
-    )
+    cache_mode = pipeline_config.get("cache_mode", "disk")
 
     if cache_mode == "memory":
         dataset = dataset.cache()
 
     elif cache_mode == "disk":
-        cache_dir = Path(
-            pipeline_config["cache_dir"]
-        )
+        cache_dir = Path(pipeline_config["cache_dir"])
 
         if not cache_dir.is_absolute():
             cache_dir = PROJECT_ROOT / cache_dir
@@ -244,30 +207,22 @@ def make_dataset(
             exist_ok=True,
         )
 
-        dataset = dataset.cache(
-            str(cache_dir / name)
-        )
+        dataset = dataset.cache(str(cache_dir / name))
 
     elif cache_mode != "off":
-        raise ValueError(
-            f"Unknown cache mode: {cache_mode}"
-        )
+        raise ValueError(f"Unknown cache mode: {cache_mode}")
 
     if training:
         dataset = dataset.shuffle(
             buffer_size=min(
                 len(images),
-                training_config.get(
-                    "shuffle_buffer", 8192
-                ),
+                training_config.get("shuffle_buffer", 8192),
             ),
             seed=training_config.get("seed", 42),
             reshuffle_each_iteration=True,
         )
 
-        if config["augmentation"].get(
-            "enabled", True
-        ):
+        if config["augmentation"].get("enabled", True):
             augmenter = create_augmentation(config)
 
             if augmenter is not None:
@@ -292,20 +247,14 @@ def make_dataset(
                     num_parallel_calls=tf.data.AUTOTUNE,
                 )
 
-    dataset = dataset.batch(
-        training_config.get("batch_size", 64)
-    )
+    dataset = dataset.batch(training_config.get("batch_size", 64))
 
     if pipeline_config.get("prefetch", True):
-        dataset = dataset.prefetch(
-            tf.data.AUTOTUNE
-        )
+        dataset = dataset.prefetch(tf.data.AUTOTUNE)
 
     options = tf.data.Options()
 
-    options.deterministic = training_config.get(
-        "deterministic", True
-    )
+    options.deterministic = training_config.get("deterministic", True)
 
     return dataset.with_options(options)
 
@@ -319,31 +268,23 @@ def build_datasets(config):
 
     set_global_seed(
         seed,
-        deterministic=config["training"].get(
-            "deterministic", True
-        ),
+        deterministic=config["training"].get("deterministic", True),
     )
 
     data_config = config["data"]
 
     partitions = load_fer2013_csv(
         data_config["csv_path"],
-        normalize=data_config.get(
-            "normalize", True
-        ),
+        normalize=data_config.get("normalize", True),
     )
 
     training_images = partitions["Training"]["images"]
     training_labels = partitions["Training"]["labels"]
 
-    validation_fraction = data_config.get(
-        "validation_split", 0.10
-    )
+    validation_fraction = data_config.get("validation_split", 0.10)
 
     if not 0 < validation_fraction < 1:
-        raise ValueError(
-            "validation_split must be between 0 and 1."
-        )
+        raise ValueError("validation_split must be between 0 and 1.")
 
     (
         train_images,
@@ -366,21 +307,18 @@ def build_datasets(config):
             name="train",
             training=True,
         ),
-
         "validation": make_dataset(
             validation_images,
             validation_labels,
             config,
             name="validation",
         ),
-
         "public_test": make_dataset(
             partitions["PublicTest"]["images"],
             partitions["PublicTest"]["labels"],
             config,
             name="public_test",
         ),
-
         "private_test": make_dataset(
             partitions["PrivateTest"]["images"],
             partitions["PrivateTest"]["labels"],
@@ -391,18 +329,9 @@ def build_datasets(config):
 
     summary = {
         "train": get_class_counts(train_labels),
-
-        "validation": get_class_counts(
-            validation_labels
-        ),
-
-        "public_test": get_class_counts(
-            partitions["PublicTest"]["labels"]
-        ),
-
-        "private_test": get_class_counts(
-            partitions["PrivateTest"]["labels"]
-        ),
+        "validation": get_class_counts(validation_labels),
+        "public_test": get_class_counts(partitions["PublicTest"]["labels"]),
+        "private_test": get_class_counts(partitions["PrivateTest"]["labels"]),
     }
 
     return datasets, summary
