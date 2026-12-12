@@ -586,7 +586,8 @@ The licensing and usage terms of the dataset and its original publication should
 
 ---
 
-**Project:** FER-2013 Facial Emotion Recognition  
-**Framework:** TensorFlow / Keras  
-**Language:** Python  
-**Status:** Core implementation complete; experimental evaluation in progress
+**Project:** FER-2013 Facial Emotion Recognition
+
+**Framework:** TensorFlow / Keras
+
+**Language:** Python
