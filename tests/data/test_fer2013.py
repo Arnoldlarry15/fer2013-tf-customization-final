@@ -1,4 +1,3 @@
-
 import numpy as np
 import pandas as pd
 import pytest
@@ -25,19 +24,23 @@ def make_csv(path, training_per_class=5):
 
     for emotion in range(7):
         for _ in range(training_per_class):
-            rows.append({
-                "emotion": emotion,
-                "pixels": make_pixel_string(emotion * 30),
-                "Usage": "Training",
-            })
+            rows.append(
+                {
+                    "emotion": emotion,
+                    "pixels": make_pixel_string(emotion * 30),
+                    "Usage": "Training",
+                }
+            )
 
     for partition in ("PublicTest", "PrivateTest"):
         for emotion in range(7):
-            rows.append({
-                "emotion": emotion,
-                "pixels": make_pixel_string(emotion * 30),
-                "Usage": partition,
-            })
+            rows.append(
+                {
+                    "emotion": emotion,
+                    "pixels": make_pixel_string(emotion * 30),
+                    "Usage": partition,
+                }
+            )
 
     pd.DataFrame(rows).to_csv(path, index=False)
 
@@ -61,9 +64,7 @@ def test_parse_pixel_string_rejects_wrong_pixel_count():
 )
 def test_parse_pixel_string_rejects_out_of_range_values(pixel_value):
     with pytest.raises(ValueError, match="between 0 and 255"):
-        parse_pixel_string(
-            make_pixel_string(pixel_value)
-        )
+        parse_pixel_string(make_pixel_string(pixel_value))
 
 
 def test_parse_pixel_string_rejects_non_finite_values():
@@ -86,17 +87,11 @@ def test_load_csv_preserves_partitions_and_normalizes(tmp_path):
         "PrivateTest",
     }
 
-    assert partitions["Training"]["images"].shape == (
-        35, 48, 48, 1
-    )
+    assert partitions["Training"]["images"].shape == (35, 48, 48, 1)
 
-    assert partitions["PublicTest"]["images"].shape == (
-        7, 48, 48, 1
-    )
+    assert partitions["PublicTest"]["images"].shape == (7, 48, 48, 1)
 
-    assert partitions["PrivateTest"]["images"].shape == (
-        7, 48, 48, 1
-    )
+    assert partitions["PrivateTest"]["images"].shape == (7, 48, 48, 1)
 
     images = partitions["Training"]["images"]
 
@@ -125,10 +120,12 @@ def test_load_csv_can_disable_normalization(tmp_path):
 def test_load_csv_rejects_missing_columns(tmp_path):
     csv_path = tmp_path / "invalid.csv"
 
-    pd.DataFrame({
-        "emotion": [0],
-        "pixels": [make_pixel_string()],
-    }).to_csv(csv_path, index=False)
+    pd.DataFrame(
+        {
+            "emotion": [0],
+            "pixels": [make_pixel_string()],
+        }
+    ).to_csv(csv_path, index=False)
 
     with pytest.raises(ValueError, match="Missing CSV columns"):
         load_fer2013_csv(csv_path)
@@ -137,11 +134,13 @@ def test_load_csv_rejects_missing_columns(tmp_path):
 def test_load_csv_rejects_unknown_partitions(tmp_path):
     csv_path = tmp_path / "invalid.csv"
 
-    pd.DataFrame({
-        "emotion": [0],
-        "pixels": [make_pixel_string()],
-        "Usage": ["Unknown"],
-    }).to_csv(csv_path, index=False)
+    pd.DataFrame(
+        {
+            "emotion": [0],
+            "pixels": [make_pixel_string()],
+            "Usage": ["Unknown"],
+        }
+    ).to_csv(csv_path, index=False)
 
     with pytest.raises(
         ValueError,
@@ -153,11 +152,13 @@ def test_load_csv_rejects_unknown_partitions(tmp_path):
 def test_load_csv_rejects_invalid_emotion_labels(tmp_path):
     csv_path = tmp_path / "invalid.csv"
 
-    pd.DataFrame({
-        "emotion": [7],
-        "pixels": [make_pixel_string()],
-        "Usage": ["Training"],
-    }).to_csv(csv_path, index=False)
+    pd.DataFrame(
+        {
+            "emotion": [7],
+            "pixels": [make_pixel_string()],
+            "Usage": ["Training"],
+        }
+    ).to_csv(csv_path, index=False)
 
     with pytest.raises(
         ValueError,
@@ -264,14 +265,17 @@ def test_build_datasets_creates_four_partitions(tmp_path):
     assert labels.ndim == 1
     assert images.dtype == tf.float32
 
+
 def test_load_csv_rejects_fractional_emotion_labels(tmp_path):
     csv_path = tmp_path / "invalid.csv"
 
-    pd.DataFrame({
-        "emotion": [1.5],
-        "pixels": [make_pixel_string()],
-        "Usage": ["Training"],
-    }).to_csv(csv_path, index=False)
+    pd.DataFrame(
+        {
+            "emotion": [1.5],
+            "pixels": [make_pixel_string()],
+            "Usage": ["Training"],
+        }
+    ).to_csv(csv_path, index=False)
 
     with pytest.raises(ValueError):
         load_fer2013_csv(csv_path)

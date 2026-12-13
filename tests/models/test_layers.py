@@ -1,4 +1,3 @@
-
 """Tests for custom convolutional and attention layers."""
 
 import numpy as np
@@ -60,9 +59,7 @@ def test_residual_conv_gradient_flow():
     assert all(gradient is not None for gradient in gradients)
 
     for gradient in gradients:
-        assert bool(
-            tf.reduce_all(tf.math.is_finite(gradient)).numpy()
-        )
+        assert bool(tf.reduce_all(tf.math.is_finite(gradient)).numpy())
 
 
 def test_residual_conv_rejects_channel_mismatch():
@@ -118,9 +115,7 @@ def test_squeeze_excite_gradient_flow():
     assert all(gradient is not None for gradient in gradients)
 
     for gradient in gradients:
-        assert bool(
-            tf.reduce_all(tf.math.is_finite(gradient)).numpy()
-        )
+        assert bool(tf.reduce_all(tf.math.is_finite(gradient)).numpy())
 
 
 def test_squeeze_excite_rejects_channel_mismatch():

@@ -1,4 +1,3 @@
-
 """Tests for custom activation layers."""
 
 import numpy as np
@@ -91,15 +90,11 @@ def test_swish_rejects_nonpositive_beta():
 def test_hard_swish_forward_pass():
     """HardSwish should match its piecewise mathematical definition."""
 
-    inputs = tf.constant(
-        [-4.0, -3.0, -1.0, 0.0, 1.0, 3.0, 4.0]
-    )
+    inputs = tf.constant([-4.0, -3.0, -1.0, 0.0, 1.0, 3.0, 4.0])
 
     outputs = HardSwish()(inputs)
 
-    expected = tf.constant(
-        [0.0, 0.0, -1.0 / 3.0, 0.0, 2.0 / 3.0, 3.0, 4.0]
-    )
+    expected = tf.constant([0.0, 0.0, -1.0 / 3.0, 0.0, 2.0 / 3.0, 3.0, 4.0])
 
     np.testing.assert_allclose(
         outputs.numpy(),
@@ -120,9 +115,7 @@ def test_hard_swish_gradient():
 
     gradients = tape.gradient(loss, inputs)
 
-    expected = tf.constant(
-        [0.0, 0.5 - 2.0 / 3.0, 0.5, 0.5 + 2.0 / 3.0, 1.0]
-    )
+    expected = tf.constant([0.0, 0.5 - 2.0 / 3.0, 0.5, 0.5 + 2.0 / 3.0, 1.0])
 
     assert gradients is not None
 

@@ -1,4 +1,3 @@
-
 """Custom activation layers for the FER-2013 project."""
 
 import math
@@ -41,9 +40,7 @@ class Swish(tf.keras.layers.Layer):
             self.log_beta = self.add_weight(
                 name="log_beta",
                 shape=(),
-                initializer=tf.keras.initializers.Constant(
-                    math.log(self.beta_init)
-                ),
+                initializer=tf.keras.initializers.Constant(math.log(self.beta_init)),
                 trainable=True,
             )
 
