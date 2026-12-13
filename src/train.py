@@ -1,6 +1,7 @@
 """Configurable FER-2013 CNN training entry point."""
 
 import argparse
+from datetime import datetime
 from pathlib import Path
 
 import tensorflow as tf
@@ -20,7 +21,9 @@ from src.utils.seed import set_global_seed
 
 
 def parse_args():
-    parser = argparse.ArgumentParser(description="Train FER-2013 CNN models.")
+    parser = argparse.ArgumentParser(
+        description="Train FER-2013 CNN models."
+    )
 
     parser.add_argument(
         "--model",
@@ -49,6 +52,8 @@ def parse_args():
 
 
 def build_loss(loss_name, num_classes):
+    """Create the selected classification loss."""
+
     if loss_name == "label_smoothing":
         return LabelSmoothingCrossEntropy(
             num_classes=num_classes,
@@ -67,6 +72,8 @@ def build_loss(loss_name, num_classes):
 
 
 def build_model(args, input_shape, num_classes):
+    """Build the requested baseline or custom CNN."""
+
     if args.model == "baseline":
         return build_baseline_cnn(
             input_shape=input_shape,
@@ -83,6 +90,53 @@ def build_model(args, input_shape, num_classes):
     )
 
 
+def build_run_name(args, seed, batch_size):
+    """Create a unique name that identifies the experiment configuration."""
+
+    # The baseline architecture always uses ReLU.
+    effective_activation = (
+        args.activation if args.model == "custom" else "relu"
+    )
+
+    parts = [
+        args.model,
+        args.loss,
+        effective_activation,
+    ]
+
+    if args.model == "custom":
+        if effective_activation == "swish":
+            beta_setting = (
+                "learnable-beta"
+                if args.learnable_beta
+                else "fixed-beta"
+            )
+            parts.append(beta_setting)
+
+        parts.append(
+            "residual" if not args.no_residual else "no-residual"
+        )
+        parts.append("se" if not args.no_se else "no-se")
+
+    parts.extend(
+        [
+            "aug" if not args.no_augmentation else "noaug",
+            f"epochs{args.epochs}",
+            f"lr{args.learning_rate:g}",
+            f"batch{batch_size}",
+            f"seed{seed}",
+            f"patience{args.patience}",
+        ]
+    )
+
+    # A timestamp prevents repeated runs of the same configuration
+    # from overwriting earlier checkpoints, logs, or training history.
+    timestamp = datetime.now().strftime("%Y%m%d_%H%M%S_%f")
+    parts.append(timestamp)
+
+    return "_".join(parts)
+
+
 def main():
     args = parse_args()
 
@@ -92,9 +146,13 @@ def main():
     if args.learning_rate <= 0:
         raise ValueError("learning_rate must be positive.")
 
+    if args.patience < 1:
+        raise ValueError("patience must be at least 1.")
+
     config = load_config()
 
     seed = config["project"].get("seed", 42)
+
     set_global_seed(
         seed,
         deterministic=config["training"].get("deterministic", True),
@@ -108,7 +166,17 @@ def main():
         config["data"]["image_width"],
         config["data"]["channels"],
     )
+
     num_classes = config["data"]["num_classes"]
+    batch_size = config["training"]["batch_size"]
+
+    run_name = build_run_name(
+        args=args,
+        seed=seed,
+        batch_size=batch_size,
+    )
+
+    print(f"\nExperiment: {run_name}")
 
     print("\nLoading FER-2013 datasets...")
     datasets, class_counts = build_datasets(config)
@@ -117,7 +185,11 @@ def main():
     for split, counts in class_counts.items():
         print(f"{split}: {counts}")
 
-    model = build_model(args, input_shape, num_classes)
+    model = build_model(
+        args=args,
+        input_shape=input_shape,
+        num_classes=num_classes,
+    )
 
     model.compile(
         optimizer=tf.keras.optimizers.Adam(
@@ -134,11 +206,6 @@ def main():
         ],
     )
 
-    run_name = (
-        f"{args.model}_{args.loss}_{args.activation}_"
-        f"{'aug' if not args.no_augmentation else 'noaug'}"
-    )
-
     checkpoint_dir = Path("checkpoints")
     log_dir = Path("logs") / "tensorboard"
     history_dir = Path("outputs") / "history"
@@ -148,6 +215,7 @@ def main():
     history_dir.mkdir(parents=True, exist_ok=True)
 
     checkpoint_path = checkpoint_dir / f"{run_name}_best.keras"
+    final_path = checkpoint_dir / f"{run_name}_final.keras"
 
     callbacks = [
         tf.keras.callbacks.ModelCheckpoint(
@@ -184,6 +252,7 @@ def main():
     model.summary()
 
     print("\nStarting training...")
+
     history = model.fit(
         datasets["train"],
         validation_data=datasets["validation"],
@@ -192,8 +261,11 @@ def main():
         verbose=1,
     )
 
-    # Restore and save the best validation checkpoint.
+    # Load the best validation checkpoint when one was produced.
+    # Custom metrics and losses are provided for deserialization.
     if checkpoint_path.exists():
+        print("\nLoading best validation checkpoint...")
+
         model = tf.keras.models.load_model(
             checkpoint_path,
             custom_objects={
@@ -203,11 +275,16 @@ def main():
                 "FocalLossMulticlass": FocalLossMulticlass,
             },
         )
+    else:
+        print(
+            "\nWARNING: No best checkpoint was created. "
+            "Saving the current model weights instead."
+        )
 
-    final_path = checkpoint_dir / f"{run_name}_final.keras"
     model.save(final_path)
 
     print("\nEvaluating on the public test partition...")
+
     public_results = model.evaluate(
         datasets["public_test"],
         return_dict=True,
@@ -218,7 +295,9 @@ def main():
     for metric, value in public_results.items():
         print(f"{metric}: {value:.4f}")
 
-    print(f"\nBest checkpoint: {checkpoint_path}")
+    print("\nTraining complete.")
+    print(f"Experiment: {run_name}")
+    print(f"Best checkpoint: {checkpoint_path}")
     print(f"Final model: {final_path}")
     print(f"Training epochs completed: {len(history.epoch)}")
 
