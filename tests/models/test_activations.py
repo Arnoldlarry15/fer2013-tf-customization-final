@@ -57,7 +57,7 @@ def test_swish_learnable_beta():
     gradients = tape.gradient(loss, layer.trainable_variables)
 
     assert len(layer.trainable_variables) == 1
-    assert layer.trainable_variables[0].name.endswith("log_beta:0")
+    assert layer.trainable_variables[0].name.split(":")[0].split("/")[-1] == "log_beta"
     assert gradients[0] is not None
     assert bool(tf.reduce_all(tf.math.is_finite(gradients[0])).numpy())
 
