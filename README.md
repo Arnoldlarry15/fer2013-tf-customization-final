@@ -707,6 +707,10 @@ The complete project report provides a concise overview of the methodology, expe
 
 [Read the Final Project Report](report.md)
 
+The cleaned, submission-ready experiment notebook is available at:
+
+[Open the Submission Notebook](notebooks/FER2013_Final_Experiments_Submission.ipynb)
+
 ## Reproducibility
 
 Reproducibility is an important part of this project.
