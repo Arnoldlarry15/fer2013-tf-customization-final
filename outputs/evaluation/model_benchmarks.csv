@@ -1,0 +1,9 @@
+Model,Batch Size,Parameters,Trainable Parameters,Model Size (MB),Latency / Batch (ms),Latency / Image (ms),Throughput (images/sec)
+Baseline CNN,1,305191,304295,3.6,1.926,1.926,519.16
+Baseline CNN,64,305191,304295,3.6,4.67,0.073,13703.76
+CustomNet Swish,1,502552,501208,5.95,2.426,2.426,412.15
+CustomNet Swish,64,502552,501208,5.95,10.016,0.157,6389.55
+MobileNetV2 Frozen,1,2266951,8967,9.29,5.252,5.252,190.41
+MobileNetV2 Frozen,64,2266951,8967,9.29,81.39,1.272,786.34
+MobileNetV2 Fine-tuned,1,2266951,1519687,9.21,5.374,5.374,186.07
+MobileNetV2 Fine-tuned,64,2266951,1519687,9.21,81.296,1.27,787.25

@@ -1,12 +1,10 @@
-# FER-2013 Facial Emotion Recognition
+﻿# FER-2013 Facial Emotion Recognition
 
 A deep learning project focused on building, customizing, and evaluating convolutional neural networks for facial emotion recognition using the FER-2013 dataset.
 
-The project explores custom neural network components, activation functions, attention mechanisms, loss functions, and evaluation metrics to investigate their impact on facial emotion classification.
+The project explores custom neural network components, activation functions, attention mechanisms, loss functions, transfer learning, and evaluation metrics to investigate their impact on facial emotion classification.
 
-The primary objective is to develop and evaluate multiple deep learning model configurations while maintaining a reproducible training and evaluation pipeline.
-
-The project also investigates how architectural changes and custom components influence classification performance, computational efficiency, and model size.
+The primary objective is to develop and evaluate multiple deep learning model configurations while maintaining a reproducible training, evaluation, and benchmarking pipeline.
 
 ## Project Overview
 
@@ -14,12 +12,26 @@ Facial emotion recognition is a computer vision task that attempts to classify e
 
 This project uses the FER-2013 dataset, which contains 48 × 48 grayscale facial images across seven emotion categories.
 
-The current implementation includes custom TensorFlow/Keras components, baseline and custom CNN architectures, and a training pipeline. Experimental comparisons and final performance conclusions remain in progress.
+The implementation includes:
+
+- Baseline and customized CNN architectures.
+- Custom TensorFlow/Keras activation functions and layers.
+- Residual connections and Squeeze-and-Excitation attention.
+- Custom loss functions and evaluation metrics.
+- Transfer learning using MobileNetV2.
+- Controlled training and validation pipelines.
+- Activation, loss, and architecture ablation experiments.
+- PublicTest evaluation and class-level error analysis.
+- GPU inference benchmarking.
+
+The selected model is CustomNet Swish, which achieved 61.55% PublicTest accuracy and 54.31% Macro-F1.
+
+**Final project report:** [report.md](report.md)
 
 ## Emotion Categories
 
 | Label | Emotion |
-|---|---|
+|---:|---|
 | 0 | Angry |
 | 1 | Disgust |
 | 2 | Fear |
@@ -32,17 +44,20 @@ The current implementation includes custom TensorFlow/Keras components, baseline
 
 ### FER-2013
 
-The dataset is organized into three official partitions:
+FER-2013 provides three official partitions. The official Training partition is divided into training and validation subsets using stratified sampling.
 
-| Partition | Purpose |
-|---|---|
-| Training | Model training and training data validation split |
-| PublicTest | Evaluation during model development |
-| PrivateTest | Additional held-out evaluation |
+| Partition | Images | Use |
+|---|---:|---|
+| Training subset | 25,838 | Model training |
+| Validation subset | 2,871 | Model selection and early stopping |
+| Official PublicTest | 3,589 | Experimental evaluation |
+| Official PrivateTest | 3,589 | Held out and not evaluated |
 
-The validation subset is created exclusively from the original Training partition using stratified sampling.
+The validation subset is created exclusively from the original Training partition using a stratified 90/10 split with random seed 42.
 
-The official PublicTest and PrivateTest partitions are preserved and excluded from training and validation to prevent data leakage.
+The official PrivateTest partition was not used for training, hyperparameter tuning, model selection, or reported evaluation.
+
+PublicTest results are used for the experimental comparisons documented in this repository.
 
 ### Dataset Location
 
@@ -64,12 +79,23 @@ The dataset itself is excluded from Git because of its size. Dataset documentati
 ```text
 fer2013-tf-customization-final/
 │
+├── .github/
+│   └── workflows/
+│       └── tests.yml
+│
+├── .vscode/
+│   └── launch.json
+│
 ├── configs/
 │   └── default.yaml
 │
 ├── data/
 │   └── raw/
 │       └── fer2013/
+│
+├── outputs/
+│   └── evaluation/
+│       └── model_benchmarks.csv
 │
 ├── src/
 │   ├── data/
@@ -81,14 +107,17 @@ fer2013-tf-customization-final/
 │   │   ├── architectures.py
 │   │   ├── layers.py
 │   │   ├── losses.py
-│   │   └── metrics.py
+│   │   ├── metrics.py
+│   │   └── transfer.py
 │   │
 │   ├── utils/
 │   │   └── seed.py
 │   │
 │   ├── config.py
+│   ├── evaluate.py
 │   ├── inspect_data.py
-│   └── train.py
+│   ├── train.py
+│   └── train_transfer.py
 │
 ├── tests/
 │   ├── data/
@@ -102,10 +131,11 @@ fer2013-tf-customization-final/
 │
 ├── requirements.txt
 ├── .gitignore
-└── README.md
+├── README.md
+└── report.md
 ```
 
-Generated checkpoints, TensorBoard logs, CSV training logs, and cached datasets are stored separately from source code and are excluded from version control where configured.
+Generated checkpoints, TensorBoard logs, training histories, and cached datasets are stored separately from source code and are excluded from version control where configured.
 
 ## Technologies
 
@@ -164,8 +194,6 @@ Implemented functionality includes:
 - Supporting reproducibility through controlled random seeds.
 
 ### Inspect the Dataset
-
-Run the data inspection module:
 
 ```bash
 python -m src.inspect_data
@@ -284,9 +312,9 @@ The training pipeline tracks:
 
 ## Model Architectures
 
-Implemented in `src/models/architectures.py`.
+### Baseline CNN
 
-**Baseline CNN**
+Implemented in `src/models/architectures.py`.
 
 A conventional convolutional neural network used as a reference architecture.
 
@@ -300,7 +328,7 @@ Features include:
 - Global average pooling.
 - Dense classification head.
 
-**Custom CNN**
+### Custom CNN
 
 A configurable architecture designed to evaluate the effects of custom components.
 
@@ -315,15 +343,37 @@ Features include:
 
 The custom architecture supports comparisons between configurations with and without residual and attention components.
 
+### MobileNetV2 Transfer Learning
+
+Implemented in `src/models/transfer.py` and `src/train_transfer.py`.
+
+The transfer learning experiment uses MobileNetV2 with ImageNet pretrained weights.
+
+The architecture:
+
+- Accepts the original 48 × 48 grayscale images.
+- Converts grayscale input into three channels.
+- Resizes images to 224 × 224.
+- Applies MobileNetV2 input normalization.
+- Uses a pretrained MobileNetV2 backbone.
+- Adds global average pooling, dropout, and a seven-class classification head.
+
+The experiment includes two training stages:
+
+1. Frozen backbone training.
+2. Fine-tuning with selected backbone layers unfrozen while BatchNormalization layers remain frozen.
+
+The selected transfer learning model is chosen using validation Macro-F1.
+
 ## Training Pipeline
 
 Implemented in `src/train.py`.
 
-The training pipeline supports:
+The CNN training pipeline supports:
 
 - Baseline and custom CNN architectures.
 - Cross-entropy, label smoothing, and focal loss.
-- ReLU, Swish, and HardSwish activations for the custom architecture.
+- ReLU, Swish, and HardSwish activations.
 - Optional learnable Swish beta.
 - Optional residual connections.
 - Optional Squeeze-and-Excitation attention.
@@ -337,7 +387,7 @@ The training pipeline supports:
 - NaN termination.
 - PublicTest evaluation.
 
-The best checkpoint is selected using validation Macro F1.
+The best checkpoint is selected using validation Macro-F1.
 
 Both the best and final trained models are saved in Keras format.
 
@@ -356,7 +406,7 @@ python -m src.train --model baseline --epochs 1 --no-augmentation
 ### Train the Custom Model
 
 ```bash
-python -m src.train --model custom --epochs 30 --activation swish --loss label_smoothing
+python -m src.train --model custom --epochs 30 --activation swish --loss cross_entropy
 ```
 
 ### Experiment with Activation Functions
@@ -401,6 +451,22 @@ Disable Squeeze-and-Excitation attention:
 python -m src.train --model custom --epochs 30 --no-se
 ```
 
+### Train the Transfer Learning Model
+
+```bash
+python -m src.train_transfer --epochs-frozen 5 --epochs-finetune 5
+```
+
+The transfer learning script supports configurable frozen and fine-tuning epochs, fine-tuning depth, learning rates, patience, and pretrained weight selection.
+
+### Evaluate a Saved Model
+
+The evaluation module supports loading a saved model and generating classification metrics and evaluation artifacts.
+
+```bash
+python -m src.evaluate --help
+```
+
 ### Additional Training Options
 
 | Argument | Purpose |
@@ -410,7 +476,7 @@ python -m src.train --model custom --epochs 30 --no-se
 | `--no-augmentation` | Disable training augmentation |
 | `--patience` | Configure early stopping patience |
 
-Use the following command to view all available command-line options:
+Use the following command to view all available CNN training options:
 
 ```bash
 python -m src.train --help
@@ -454,64 +520,198 @@ Run Ruff checks:
 ruff check .
 ```
 
-The latest reported local validation completed with passing tests and Ruff checks. Warnings were reported separately and should not be interpreted as test failures.
+The latest verified local test run completed with **67 passed tests**. Warnings were reported separately and did not represent test failures.
+
+A GitHub Actions workflow is configured to run the automated test suite on pushes and pull requests.
 
 ## Experimental Evaluation
 
-Model performance will be assessed using multiple measures rather than classification accuracy alone.
+Experiments use a fixed random seed of 42, batch size of 64, and a maximum of 12 epochs for the completed CNN comparisons. Early stopping uses a patience of four epochs.
 
-### Controlled Ablation Experiments
+The transfer learning experiment uses five frozen-stage epochs followed by five fine-tuning epochs.
 
-Three controlled experiments investigate the effects of individual design choices:
+Model selection uses validation Macro-F1. Reported classification results are from the official PublicTest partition.
 
-| Experiment | Comparison | Implementation status |
-|---|---|---|
-| Activation functions | ReLU vs. Swish vs. HardSwish | Components and training options implemented; experiments pending |
-| Loss functions | Cross-entropy vs. label smoothing vs. focal loss | Implemented; experiments pending |
-| Architectural components | With vs. without ResidualConv and SqueezeExcite2D | Implemented; experiments pending |
+### Experimental Results
 
-### Evaluation Criteria
+| Model | Accuracy | Macro-F1 | Loss | Top-5 Accuracy |
+|---|---:|---:|---:|---:|
+| Baseline CNN, augmentation | 53.83% | 43.02% | 1.2166 | 96.77% |
+| Baseline CNN, no augmentation | 58.04% | 49.46% | 1.1385 | 98.27% |
+| CustomNet Swish | **61.55%** | **54.31%** | **1.0396** | **98.55%** |
+| MobileNetV2, fine-tuned | 54.30% | 46.09% | 1.2248 | 97.46% |
 
-Planned evaluation criteria include:
+CustomNet Swish achieved the strongest classification results among the completed experiments.
 
-- Classification accuracy.
-- Macro F1 score.
-- Top-K accuracy.
-- Per-class classification performance.
-- Inference latency.
-- Model size.
-- Error analysis and confusion matrices.
+Compared with the unaugmented baseline, it improved accuracy by 3.51 percentage points and Macro-F1 by 4.85 percentage points.
 
-The final evaluation will compare model configurations and examine the effects of the controlled ablation experiments.
+### Activation Function Ablation
 
-A transfer learning architecture is also part of the broader project plan but has not yet been implemented in the current training pipeline.
+| Activation | Accuracy | Macro-F1 | Loss | Top-5 Accuracy |
+|---|---:|---:|---:|---:|
+| ReLU | 57.90% | 52.00% | 1.1053 | 98.11% |
+| Swish | **61.55%** | **54.31%** | **1.0396** | **98.55%** |
+| HardSwish | 58.71% | 52.67% | 1.1067 | 97.88% |
 
-The best-performing model will be exported for future inference and demonstration after the experiments are completed.
+Swish achieved the strongest result in this comparison, improving accuracy by 3.65 percentage points and Macro-F1 by 2.31 percentage points over ReLU.
 
-No experimental performance improvements should be claimed until the corresponding experiments have been completed and evaluated.
+### Loss Function Ablation
+
+| Loss Function | Accuracy | Macro-F1 | Loss | Top-5 Accuracy |
+|---|---:|---:|---:|---:|
+| Cross-entropy | **61.55%** | **54.31%** | 1.0396 | 98.55% |
+| Label smoothing | 61.44% | 53.96% | 1.2297 | 98.24% |
+| Focal loss | 59.43% | 51.94% | 0.6263 | 98.50% |
+
+Cross-entropy achieved the highest accuracy and Macro-F1. Label smoothing produced a similar result but did not improve the measured classification metrics.
+
+Loss values from different loss formulations are not directly comparable because each formulation calculates its objective differently. Accuracy and Macro-F1 provide more appropriate comparisons.
+
+### Architectural Ablation
+
+| Configuration | Parameters | Accuracy | Macro-F1 |
+|---|---:|---:|---:|
+| Residual + SE | 502,552 | **61.55%** | **54.31%** |
+| Residual, no SE | 499,626 | 59.99% | 51.79% |
+| No residual, SE | 308,117 | 59.13% | 52.46% |
+| Neither component | 305,191 | 58.79% | 50.94% |
+
+The complete architecture achieved the strongest result.
+
+Removing SE while retaining residual connections reduced Macro-F1 by 2.52 percentage points. Removing residual connections while retaining SE reduced Macro-F1 by 1.85 percentage points. Removing both components reduced Macro-F1 by 3.37 percentage points.
+
+These results suggest that both architectural components contributed to performance in the tested configuration.
+
+### Transfer Learning Results
+
+MobileNetV2 was evaluated using a frozen backbone stage followed by fine-tuning.
+
+| Stage | Best Validation Macro-F1 |
+|---|---:|
+| Frozen backbone | 38.64% |
+| Fine-tuned backbone | **45.97%** |
+
+The fine-tuned stage improved validation Macro-F1 by approximately 7.33 percentage points over the frozen stage.
+
+The selected fine-tuned model achieved the following PublicTest results:
+
+| Metric | Result |
+|---|---:|
+| Accuracy | 54.30% |
+| Macro-F1 | 46.09% |
+| Loss | 1.2248 |
+| Top-5 Accuracy | 97.46% |
+
+MobileNetV2 demonstrated that fine-tuning improved transfer learning performance, although the resulting model did not outperform CustomNet Swish in these experiments.
+
+## Error Analysis
+
+The selected CustomNet Swish model achieved 61.55% overall PublicTest accuracy and 54.31% Macro-F1.
+
+Class-level F1 results show uneven performance across emotion categories.
+
+| Emotion | Precision | Recall | F1-score | Support |
+|---|---:|---:|---:|---:|
+| Angry | 0.49 | 0.62 | 0.55 | 467 |
+| Disgust | 0.62 | 0.14 | 0.23 | 56 |
+| Fear | 0.49 | 0.28 | 0.36 | 496 |
+| Happy | 0.83 | 0.85 | 0.84 | 895 |
+| Sad | 0.49 | 0.56 | 0.52 | 653 |
+| Surprise | 0.81 | 0.69 | 0.75 | 415 |
+| Neutral | 0.53 | 0.59 | 0.56 | 607 |
+
+Happy was classified most successfully, with an F1-score of 0.84. Surprise also performed relatively well, with an F1-score of 0.75.
+
+Fear was more difficult to classify, with an F1-score of 0.36. Disgust was the weakest category, with an F1-score of 0.23 and recall of 0.14.
+
+The relatively small disgust class, which contained only 56 PublicTest examples, may contribute to this result.
+
+These findings indicate that class imbalance and visual similarities between expressions remain important challenges. Future work should investigate targeted improvements for underrepresented classes and more carefully calibrated augmentation.
+
+## Model Size and Inference Benchmarking
+
+Inference benchmarks were collected using TensorFlow 2.21.0 on a GPU-enabled environment.
+
+| Model | Parameters | Model Size | Batch 1 Latency | Batch 64 Latency/Image |
+|---|---:|---:|---:|---:|
+| Baseline CNN | 305,191 | 3.60 MB | 1.926 ms | 0.073 ms |
+| CustomNet Swish | 502,552 | 5.95 MB | 2.426 ms | 0.157 ms |
+| MobileNetV2 Frozen | 2,266,951 | 9.29 MB | 5.252 ms | 1.272 ms |
+| MobileNetV2 Fine-tuned | 2,266,951 | 9.21 MB | 5.374 ms | 1.270 ms |
+
+The baseline CNN provided the fastest inference and smallest model size.
+
+CustomNet Swish required approximately 26% more single-image inference time than the baseline while delivering substantially better classification performance.
+
+MobileNetV2 had the largest parameter count and highest inference latency. Fine-tuning did not materially change inference speed compared with the frozen version.
+
+These measurements reflect the tested GPU environment and should not be interpreted as CPU or mobile-device performance.
+
+The complete benchmark results are available in:
+
+`outputs/evaluation/model_benchmarks.csv`
+
+## Interpretation and Limitations
+
+The experiments favor CustomNet Swish with residual connections, SE attention, and cross-entropy loss.
+
+The augmented baseline performed below the unaugmented baseline in the observed runs. This should not be interpreted as evidence that augmentation is inherently harmful. The results are individual experimental runs and may be influenced by augmentation settings and training variation.
+
+The experiments were not repeated across multiple random seeds. Consequently, the observed differences are exploratory and should not be interpreted as statistically significant.
+
+PublicTest was evaluated across multiple experimental configurations to compare model performance. Although it was excluded from training and validation-based checkpoint selection, repeated evaluation means it should be interpreted as a comparative evaluation partition rather than an untouched final holdout.
+
+The official PrivateTest partition was not evaluated.
 
 ## Artifacts and Outputs
 
-Training artifacts are generated locally.
+Evaluation artifacts are stored in the repository under:
 
-Expected output locations include:
+```text
+outputs/
+└── evaluation/
+    └── model_benchmarks.csv
+```
 
-| Artifact | Location |
-|---|---|
-| Best model checkpoint | `checkpoints/` |
-| Final model checkpoint | `checkpoints/` |
-| TensorBoard logs | `logs/` |
-| Cached datasets | `outputs/cache/` |
+Training checkpoints, experiment histories, and TensorBoard logs were persisted in Google Drive during Colab experiments.
 
-Generated artifacts and datasets are not required to be committed to the repository.
+The experiment artifact directory is:
+
+```text
+FER2013/
+└── experiment_artifacts/
+    ├── checkpoints/
+    ├── history/
+    └── evaluation/
+```
+
+The selected CustomNet Swish experiment was:
+
+```text
+custom_cross_entropy_swish_fixed-beta_residual_se_aug_epochs12_lr0.001_batch64_seed42_patience4_20261213_163950_684221
+```
+
+Its best checkpoint was:
+
+```text
+custom_cross_entropy_swish_fixed-beta_residual_se_aug_epochs12_lr0.001_batch64_seed42_patience4_20261213_163950_684221_best.keras
+```
+
+The checkpoint was successfully restored and evaluated on PublicTest.
+
+Generated datasets, checkpoints, training histories, and TensorBoard logs are not required to be committed to the source repository. Their preservation and availability should be verified separately when reproducing the experiments.
+
+## Final Project Report
+
+The complete project report provides a concise overview of the methodology, experimental results, ablations, inference benchmarks, error analysis, and recommendations.
+
+[Read the Final Project Report](report.md)
 
 ## Reproducibility
 
 Reproducibility is an important part of this project.
 
 Random seeds and controlled data processing are used to support consistent experimental results.
-
-Model configurations and experimental settings should be documented so that results can be reproduced and compared.
 
 The implementation includes:
 
@@ -522,16 +722,17 @@ The implementation includes:
 - Consistent preprocessing.
 - Documented training parameters.
 - Automated component and pipeline tests.
+- GitHub Actions test automation.
 
-## Current Development Status
+## Current Development and Submission Status
 
 ### Completed
 
-- [x] Repository initialization and initial commit.
-- [x] Project configuration.
+- [x] Repository initialization and project configuration.
 - [x] FER-2013 dataset loading and validation.
 - [x] Image preprocessing and normalization.
 - [x] Stratified training and validation split.
+- [x] Separate official PublicTest and PrivateTest partitions.
 - [x] Training data augmentation.
 - [x] TensorFlow data pipeline.
 - [x] Random seed utilities.
@@ -541,34 +742,39 @@ The implementation includes:
 - [x] Custom HardSwish activation.
 - [x] ResidualConv layer.
 - [x] SqueezeExcite2D layer.
-- [x] Custom activation and layer unit tests.
-- [x] Model component serialization tests.
 - [x] Label smoothing cross-entropy.
 - [x] Multiclass focal loss.
-- [x] Macro F1 metric.
+- [x] Macro-F1 metric.
 - [x] Top-K accuracy metric.
 - [x] Baseline CNN architecture.
 - [x] Custom CNN architecture.
-- [x] Training and evaluation pipeline.
+- [x] MobileNetV2 transfer learning implementation.
+- [x] Frozen and fine-tuned transfer learning stages.
+- [x] Training and evaluation pipelines.
 - [x] Model checkpointing and logging.
-- [x] Automated tests for implemented functionality.
-- [x] Ruff validation.
-- [x] One-epoch baseline smoke test completed successfully.
+- [x] Baseline CNN experiments with and without augmentation.
+- [x] Activation-function ablation experiments.
+- [x] Loss-function ablation experiments.
+- [x] Residual and SE architectural ablation experiments.
+- [x] Best custom model selection using validation Macro-F1.
+- [x] PublicTest evaluation of selected models.
+- [x] Class-level error analysis.
+- [x] GPU inference benchmarking.
+- [x] Benchmark CSV copied into the repository.
+- [x] Final project report.
+- [x] VS Code launch configurations.
+- [x] GitHub Actions test workflow.
+- [x] Local automated test suite: 67 passed, 0 failed.
 
-### Remaining Work
+### Final Submission Checklist
 
-- [ ] Complete full-duration model training.
-- [ ] Run controlled activation-function experiments.
-- [ ] Run controlled loss-function experiments.
-- [ ] Run residual and attention ablations.
-- [ ] Implement and evaluate a transfer learning architecture.
-- [ ] Compare model accuracy and Macro F1.
-- [ ] Benchmark inference latency and model size.
-- [ ] Perform per-class error analysis.
-- [ ] Generate final evaluation visualizations.
-- [ ] Export the selected best-performing model.
-- [ ] Complete the final project report.
-- [ ] Prepare the final submission release.
+- [ ] Verify all required files are included in the repository.
+- [ ] Verify the repository is publicly accessible.
+- [ ] Record the final grading commit hash in this README.
+- [ ] Create the `v1.0-submission` Git tag and release.
+- [ ] Verify the final repository URL and submission access.
+
+The project has completed its model implementation, experimental comparisons, transfer learning evaluation, benchmarking, and report preparation. Remaining submission tasks concern repository verification and final release preparation.
 
 ## Project Goals
 

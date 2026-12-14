@@ -46,3 +46,16 @@ Thumbs.db
 # FER-2013 dataset files (keep dataset out of Git)
 data/raw/fer2013.tar.gz
 data/raw/fer2013/fer2013.csv
+
+# Required submission files
+!.vscode/
+!.vscode/launch.json
+!outputs/
+!outputs/evaluation/
+!outputs/evaluation/model_benchmarks.csv
+
+# Keep generated outputs excluded except the benchmark artifact
+outputs/*
+!outputs/evaluation/
+outputs/evaluation/*
+!outputs/evaluation/model_benchmarks.csv

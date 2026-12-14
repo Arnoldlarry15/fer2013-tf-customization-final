@@ -1,0 +1,100 @@
+{
+    "version": "0.2.0",
+    "inputs": [
+        {
+            "id": "checkpointPath",
+            "type": "promptString",
+            "description": "Path to the .keras checkpoint to evaluate",
+            "default": "checkpoints/custom_cross_entropy_swish_fixed-beta_residual_se_aug_epochs12_lr0.001_batch64_seed42_patience4_20261213_163950_684221_best.keras"
+        }
+    ],
+    "configurations": [
+        {
+            "name": "Train Baseline (No Augmentation)",
+            "type": "debugpy",
+            "request": "launch",
+            "module": "src.train",
+            "args": [
+                "--model",
+                "baseline",
+                "--no-augmentation"
+            ],
+            "console": "integratedTerminal",
+            "cwd": "${workspaceFolder}",
+            "env": {
+                "PYTHONPATH": "${workspaceFolder}",
+                "TF_CPP_MIN_LOG_LEVEL": "2"
+            }
+        },
+        {
+            "name": "Train Augmented CNN",
+            "type": "debugpy",
+            "request": "launch",
+            "module": "src.train",
+            "args": [
+                "--model",
+                "baseline"
+            ],
+            "console": "integratedTerminal",
+            "cwd": "${workspaceFolder}",
+            "env": {
+                "PYTHONPATH": "${workspaceFolder}",
+                "TF_CPP_MIN_LOG_LEVEL": "2"
+            }
+        },
+        {
+            "name": "Train Transfer Learning (MobileNetV2)",
+            "type": "debugpy",
+            "request": "launch",
+            "module": "src.train_transfer",
+            "args": [
+                "--epochs-frozen",
+                "5",
+                "--epochs-finetune",
+                "5",
+                "--fine-tune-layers",
+                "30"
+            ],
+            "console": "integratedTerminal",
+            "cwd": "${workspaceFolder}",
+            "env": {
+                "PYTHONPATH": "${workspaceFolder}",
+                "TF_CPP_MIN_LOG_LEVEL": "2"
+            }
+        },
+        {
+            "name": "Train Custom CNN (Swish + Residual + SE)",
+            "type": "debugpy",
+            "request": "launch",
+            "module": "src.train",
+            "args": [
+                "--model",
+                "custom",
+                "--activation",
+                "swish"
+            ],
+            "console": "integratedTerminal",
+            "cwd": "${workspaceFolder}",
+            "env": {
+                "PYTHONPATH": "${workspaceFolder}",
+                "TF_CPP_MIN_LOG_LEVEL": "2"
+            }
+        },
+        {
+            "name": "Evaluate Saved Model",
+            "type": "debugpy",
+            "request": "launch",
+            "module": "src.evaluate",
+            "args": [
+                "--checkpoint",
+                "${input:checkpointPath}"
+            ],
+            "console": "integratedTerminal",
+            "cwd": "${workspaceFolder}",
+            "env": {
+                "PYTHONPATH": "${workspaceFolder}",
+                "TF_CPP_MIN_LOG_LEVEL": "2"
+            }
+        }
+    ]
+}
