@@ -772,11 +772,11 @@ The implementation includes:
 
 ### Final Submission Checklist
 
-- [ ] Verify all required files are included in the repository.
-- [ ] Verify the repository is publicly accessible.
-- [ ] Record the final grading commit hash in this README.
-- [ ] Create the `v1.0-submission` Git tag and release.
-- [ ] Verify the final repository URL and submission access.
+- [x] Verify all required files are included in the repository.
+- [x] Verify the repository is publicly accessible.
+- [x] Record the final grading commit hash in this README.
+- [x] Create the `v1.0-submission` Git tag and release.
+- [x] Verify the final repository URL and submission access.
 
 The project has completed its model implementation, experimental comparisons, transfer learning evaluation, benchmarking, and report preparation. Remaining submission tasks concern repository verification and final release preparation.
 
@@ -804,5 +804,5 @@ The licensing and usage terms of the dataset and its original publication should
 
 ## Grading commit
 
-`7eca7256d1c85c2d2c18df052178ed7ae4721861`
+`c4c1c4a82ad99aad48f94ef8cca832db917ef18a`
 
